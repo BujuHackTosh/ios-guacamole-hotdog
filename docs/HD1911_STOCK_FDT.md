@@ -29,9 +29,9 @@ The base and overlay agree on board ID and OnePlus DTSI number, and share `qcom,
 
 ## Overlay fixup validation
 
-DTBO 5 contains 125 overlay fragments and an external `__fixups__` table with 241 symbols and 723 fixup locations. All 241 symbols are present in base DTB 12's `__symbols__` table. The validation script checks that each referenced overlay node/property/offset exists and that the board identity properties match.
+DTBO 5 contains 125 overlay fragments and an external `__fixups__` table with 241 symbols and 723 fixup locations. All 241 symbols are present in base DTB 12's `__symbols__` table. The validator checks that each referenced overlay node/property/offset exists and that the board identity properties match.
 
-Run against the extracted entries:
+Run:
 
 ```sh
 python3 tools/validate_dtbo_pair.py base_12.dtb overlay_05.dtbo
@@ -45,7 +45,13 @@ oplus,dtsi_no: 0x00004d59 (base/overlay match)
 external fixups: 241 symbols, 723 locations; all resolve in base __symbols__
 ```
 
-This script validates the pair and fixup references. It does **not** apply the overlay or serialize a merged DTB. A real merge should be performed with `fdtoverlay`/`libfdt` (or an equivalently validated implementation) before treating overlay properties as final live-tree values.
+To validate and merge on a Linux host with Device Tree Compiler installed:
+
+```sh
+tools/merge_dtbo_pair.sh base_12.dtb overlay_05.dtbo hotdog-merged.dtb
+```
+
+The merge helper first runs the validator, then invokes `fdtoverlay` and decompiles the result with `dtc`. It is host-side only and does not interact with the phone. The validator alone does **not** apply the overlay or serialize a merged DTB.
 
 ## Important limitation: RAM map
 
@@ -60,4 +66,4 @@ SHA-256 of the exact extracted entries:
 
 ## Next engineering step
 
-Apply DTBO 5 to base DTB 12 using a real FDT overlay implementation, then extract the merged display, memory, reserved-memory, UFS, SPMI/PMIC, GPIO, Wi-Fi, GPU, and camera nodes. Compare those values with the assumptions in `docs/hotdog.md` and `tools/mkadt.py`. Keep any values that cannot be proven from the merged tree marked as unverified until checked against the live handset.
+Apply DTBO 5 to base DTB 12 using `fdtoverlay`, then extract the merged display, memory, reserved-memory, UFS, SPMI/PMIC, GPIO, Wi-Fi, GPU, and camera nodes. Compare those values with the assumptions in `docs/hotdog.md` and `tools/mkadt.py`. Keep any values that cannot be proven from the merged tree marked as unverified until checked against the live handset.
